@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "223978461369",
+    "project_id": "voyogos-31bb7",
+    "storage_bucket": "voyogos-31bb7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:223978461369:android:9967bc455d18b4bc7aa368",
+        "android_client_info": {
+          "package_name": "com.voyogo.codespark"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDiHO8URtlhoc3jG_Kp9rBdiJsARSGGvsM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
