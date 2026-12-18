@@ -49,37 +49,64 @@ class Hotel {
     if (json['images'] is List) {
       imgList = (json['images'] as List).map((e) => e.toString()).toList();
     }
-    final thumb = json['thumbnail_image'] ?? json['image'] ?? 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80';
+    final thumb = (json['thumbnail_image'] ?? json['image'] ?? json['HeroImage'] ?? 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80').toString();
     if (imgList.isEmpty) {
       imgList = [thumb];
     }
 
-    final pNight = (json['price_per_night'] as num?)?.toDouble() ?? (json['price'] as num?)?.toDouble() ?? 2499.0;
-    final n = (json['nights'] as num?)?.toInt() ?? 1;
+    final pNightRaw = json['price_per_night'] ?? json['price'] ?? json['PricePerNight'];
+    final pNight = (pNightRaw is num)
+        ? pNightRaw.toDouble()
+        : double.tryParse((pNightRaw ?? '').toString()) ?? 2499.0;
+
+    final nRaw = json['nights'] ?? json['Nights'];
+    final n = (nRaw is num) ? nRaw.toInt() : (int.tryParse((nRaw ?? '').toString()) ?? 1);
+
+    final totPriceRaw = json['total_price'] ?? json['totalPrice'];
+    final totPrice = (totPriceRaw is num)
+        ? totPriceRaw.toDouble()
+        : double.tryParse((totPriceRaw ?? '').toString()) ?? (pNight * n);
+
+    final gRatingRaw = json['guest_rating'] ?? json['rating'] ?? json['guestRating'];
+    final gRating = (gRatingRaw is num)
+        ? gRatingRaw.toDouble()
+        : double.tryParse((gRatingRaw ?? '').toString()) ?? 4.5;
+
+    final revCountRaw = json['review_count'] ?? json['reviews_count'] ?? json['reviewCount'];
+    final revCount = (revCountRaw is num)
+        ? revCountRaw.toInt()
+        : int.tryParse((revCountRaw ?? '').toString()) ?? 120;
+
+    final starRaw = json['star_rating'] ?? json['stars'] ?? json['starRating'] ?? json['StarRating'];
+    final starVal = (starRaw is num)
+        ? starRaw.toInt()
+        : int.tryParse((starRaw ?? '').toString()) ?? 4;
+
+    final latRaw = json['latitude'] ?? json['lat'] ?? json['Latitude'];
+    final latVal = (latRaw is num) ? latRaw.toDouble() : double.tryParse((latRaw ?? '').toString());
+
+    final lngRaw = json['longitude'] ?? json['lng'] ?? json['Longitude'];
+    final lngVal = (lngRaw is num) ? lngRaw.toDouble() : double.tryParse((lngRaw ?? '').toString());
 
     return Hotel(
-      hotelId: json['hotel_id'] ?? json['HotelId'] ?? '',
-      name: json['name'] ?? json['HotelName'] ?? 'Luxury Stay Hotel',
-      starRating: (json['star_rating'] as num?)?.toInt() ?? (json['StarRating'] as num?)?.toInt() ?? 4,
-      guestRating: (json['guest_rating'] as num?)?.toDouble() ?? 4.5,
-      reviewCount: (json['review_count'] as num?)?.toInt() ?? 120,
-      address: json['address'] ?? json['Address'] ?? 'Goa, India',
+      hotelId: (json['hotel_id'] ?? json['HotelId'] ?? json['id'] ?? '').toString(),
+      name: (json['name'] ?? json['HotelName'] ?? 'Luxury Stay Hotel').toString(),
+      starRating: starVal,
+      guestRating: gRating,
+      reviewCount: revCount,
+      address: (json['address'] ?? json['Address'] ?? json['location'] ?? 'Goa, India').toString(),
       thumbnailImage: thumb,
       images: imgList,
       pricePerNight: pNight,
-      totalPrice: (json['total_price'] as num?)?.toDouble() ?? (pNight * n),
+      totalPrice: totPrice,
       nights: n,
-      currency: json['currency'] ?? 'INR',
-      hasFreeCancel: json['has_free_cancel'] == true || json['is_refundable'] == true,
-      hasFreeBreakfast: json['has_free_breakfast'] == true,
+      currency: (json['currency'] ?? 'INR').toString(),
+      hasFreeCancel: json['has_free_cancel'] == true || json['free_cancellation'] == true || json['is_refundable'] == true,
+      hasFreeBreakfast: json['has_free_breakfast'] == true || json['free_breakfast'] == true,
       amenities: amList.isNotEmpty ? amList : ['Free WiFi', 'Swimming Pool', 'Air Conditioning', 'Free Breakfast'],
-      provider: json['provider'] ?? 'BenzyHotelApi',
-      latitude: (json['latitude'] ?? json['lat'] ?? json['Latitude']) is num
-          ? ((json['latitude'] ?? json['lat'] ?? json['Latitude']) as num).toDouble()
-          : double.tryParse((json['latitude'] ?? json['lat'] ?? json['Latitude'] ?? '').toString()),
-      longitude: (json['longitude'] ?? json['lng'] ?? json['Longitude']) is num
-          ? ((json['longitude'] ?? json['lng'] ?? json['Longitude']) as num).toDouble()
-          : double.tryParse((json['longitude'] ?? json['lng'] ?? json['Longitude'] ?? '').toString()),
+      provider: (json['provider'] ?? 'BenzyHotelApi').toString(),
+      latitude: latVal,
+      longitude: lngVal,
     );
   }
 

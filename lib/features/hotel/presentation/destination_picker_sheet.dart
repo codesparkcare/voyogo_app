@@ -49,7 +49,12 @@ class _DestinationPickerSheetState extends ConsumerState<DestinationPickerSheet>
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Select City or Hotel Destination', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                const Expanded(
+                  child: Text(
+                    'Select City or Hotel Destination',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                  ),
+                ),
                 IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
               ],
             ),
@@ -88,17 +93,17 @@ class _DestinationPickerSheetState extends ConsumerState<DestinationPickerSheet>
                   separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.divider),
                   itemBuilder: (context, index) {
                     final item = list[index];
-                    final label = item['label'] ?? item['name'] ?? item['city'] ?? '';
-                    final city = item['city'] ?? label;
+                    final titleText = (item['fullName'] ?? item['label'] ?? item['name'] ?? item['city'] ?? '').toString();
+                    final subTitleText = (item['city'] ?? item['name'] ?? item['country'] ?? titleText).toString();
                     return ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
                       leading: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(color: AppColors.surfaceMuted, borderRadius: BorderRadius.circular(8)),
-                        child: const Icon(Icons.hotel, color: AppColors.primary, size: 20),
+                        child: const Icon(Icons.location_city_rounded, color: AppColors.primary, size: 20),
                       ),
-                      title: Text(label, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                      subtitle: Text(city, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                      title: Text(titleText, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                      subtitle: Text(subTitleText, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
                       onTap: () {
                         widget.onSelected(item);
                         Navigator.pop(context);

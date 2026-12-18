@@ -175,6 +175,9 @@ final appRouter = GoRouter(
           rooms: extra['rooms'] as int,
           adults: extra['adults'] as int,
           children: extra['children'] as int,
+          searchId: extra['searchId'] as String?,
+          searchTracingKey: extra['searchTracingKey'] as String?,
+          city: extra['city'] as String?,
         );
       },
     ),
@@ -205,7 +208,7 @@ final appRouter = GoRouter(
           rooms: extra['rooms'] as int,
           adults: extra['adults'] as int,
           children: extra['children'] as int,
-          leadGuest: extra['leadGuest'] as Map<String, String>,
+          leadGuest: (extra['leadGuest'] as Map<String, String>?) ?? const {},
         );
       },
     ),

@@ -49,8 +49,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String _cabinClass = 'Economy';
 
   // Hotel Search State
-  String _hotelCity = 'Goa, India';
-  String? _hotelLocationId = '7381';
+  String _hotelCity = '';
+  String? _hotelLocationId;
   DateTime _hotelCheckin = DateTime.now().add(const Duration(days: 3));
   DateTime _hotelCheckout = DateTime.now().add(const Duration(days: 7));
   int _hotelRooms = 1;
@@ -560,8 +560,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     builder: (_) => DestinationPickerSheet(
                                       onSelected: (item) {
                                         setState(() {
-                                          _hotelCity = item['label'] ?? item['city'] ?? 'Goa, India';
-                                          _hotelLocationId = item['id']?.toString() ?? '7381';
+                                          _hotelCity = (item['fullName'] ?? item['label'] ?? item['name'] ?? item['city'] ?? '').toString();
+                                          _hotelLocationId = (item['id'] ?? item['locationId'])?.toString();
                                         });
                                       },
                                     ),
@@ -585,7 +585,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                           lastDate: DateTime.now().add(const Duration(days: 365)),
                                         );
                                         if (picked != null) {
-                                          setState(() => _hotelCheckin = picked);
+                                          setState(() {
+                                            _hotelCheckin = picked;
+                                            if (!_hotelCheckout.isAfter(picked)) {
+                                              _hotelCheckout = picked.add(const Duration(days: 1));
+                                            }
+                                          });
                                         }
                                       },
                                     ),
@@ -821,18 +826,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             const SizedBox(height: 3),
             Text(
-              title,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textDark),
+              title.isNotEmpty ? title : subtitle,
+              style: TextStyle(
+                fontSize: title.isNotEmpty ? 16 : 14,
+                fontWeight: title.isNotEmpty ? FontWeight.bold : FontWeight.w500,
+                color: title.isNotEmpty ? AppColors.textDark : AppColors.textMuted,
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
-            const SizedBox(height: 1),
-            Text(
-              subtitle,
-              style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            if (title.isNotEmpty) ...[
+              const SizedBox(height: 1),
+              Text(
+                subtitle,
+                style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
           ],
         ),
       ),

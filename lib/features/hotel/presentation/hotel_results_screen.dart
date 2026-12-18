@@ -221,48 +221,73 @@ class _HotelResultsScreenState extends ConsumerState<HotelResultsScreen> {
                                 alignment: Alignment.center,
                                 child: const Text('No hotels match the current filter criteria.', style: TextStyle(color: Color(0xFF64748B))),
                               )
-                            else if (_showMapView) ...[
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: TextButton.icon(
-                                  style: TextButton.styleFrom(
-                                    backgroundColor: const Color(0xFFEFF6FF),
-                                    foregroundColor: const Color(0xFF1D4ED8),
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            else ...[
+                              if (_showMapView) ...[
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: TextButton.icon(
+                                    style: TextButton.styleFrom(
+                                      backgroundColor: const Color(0xFFEFF6FF),
+                                      foregroundColor: const Color(0xFF1D4ED8),
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                    ),
+                                    onPressed: () => setState(() => _showMapView = false),
+                                    icon: const Icon(Icons.arrow_back, size: 16),
+                                    label: const Text('Back to List view', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                                   ),
-                                  onPressed: () => setState(() => _showMapView = false),
-                                  icon: const Icon(Icons.arrow_back, size: 16),
-                                  label: const Text('Back to List view', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                                 ),
-                              ),
-                              const SizedBox(height: 8),
-                              _buildHotelCard(hotels[_mapSelectedIndex.clamp(0, hotels.length - 1)], nights),
-                              const SizedBox(height: 8),
-                              SizedBox(
-                                height: 380,
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: Stack(
-                                    children: [
-                                      HotelMapScreen(
-                                        hotels: hotels,
-                                        city: _currCity,
-                                        checkin: _currCheckin,
-                                        checkout: _currCheckout,
-                                        rooms: _currRooms,
-                                        adults: _currAdults,
-                                        children: _currChildren,
-                                        inlineMode: true,
-                                        onHotelSelected: (idx) => setState(() => _mapSelectedIndex = idx),
-                                        onCloseInline: () => setState(() => _showMapView = false),
+                                const SizedBox(height: 8),
+                              ],
+                              ...hotels.asMap().entries.map((entry) {
+                                final idx = entry.key;
+                                final h = entry.value;
+                                final isSelected = (_showMapView && _mapSelectedIndex == idx);
+                                return Column(
+                                  key: ValueKey('hotel_item_$idx'),
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    _buildHotelCard(
+                                      h,
+                                      nights,
+                                      isSelectedOnMap: isSelected,
+                                      onTapCard: () {
+                                        setState(() {
+                                          _mapSelectedIndex = idx;
+                                          _showMapView = true;
+                                        });
+                                      },
+                                    ),
+                                    if (isSelected) ...[
+                                      SizedBox(
+                                        height: 340,
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(12),
+                                          child: Stack(
+                                            children: [
+                                              HotelMapScreen(
+                                                hotels: hotels,
+                                                city: _currCity,
+                                                checkin: _currCheckin,
+                                                checkout: _currCheckout,
+                                                rooms: _currRooms,
+                                                adults: _currAdults,
+                                                children: _currChildren,
+                                                inlineMode: true,
+                                                selectedIndex: _mapSelectedIndex,
+                                                onHotelSelected: (i) => setState(() => _mapSelectedIndex = i),
+                                                onCloseInline: () => setState(() => _showMapView = false),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
                                       ),
+                                      const SizedBox(height: 16),
                                     ],
-                                  ),
-                                ),
-                              ),
-                            ] else
-                              ...hotels.map((h) => _buildHotelCard(h, nights)),
+                                  ],
+                                );
+                              }),
+                            ],
                           ],
                         ),
             ),
@@ -436,56 +461,78 @@ class _HotelResultsScreenState extends ConsumerState<HotelResultsScreen> {
   // ===========================================================================
   // 5. HOTEL CARD (Matching .hotel-card-main on Mobile)
   // ===========================================================================
-  Widget _buildHotelCard(Hotel hotel, int nights) {
+  Widget _buildHotelCard(
+    Hotel hotel,
+    int nights, {
+    bool isSelectedOnMap = false,
+    VoidCallback? onTapCard,
+  }) {
     final taxes = hotel.pricePerNight * 0.12;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: const [BoxShadow(color: Color(0x0C000000), blurRadius: 10, offset: Offset(0, 3))],
-      ),
-      clipBehavior: Clip.antiAlias,
+    return InkWell(
+      onTap: onTapCard,
+      borderRadius: BorderRadius.circular(12),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        margin: const EdgeInsets.only(bottom: 16),
+        decoration: BoxDecoration(
+          color: isSelectedOnMap ? const Color(0xFFFFFAFB) : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelectedOnMap ? const Color(0xFFEF4444) : const Color(0xFFE2E8F0),
+            width: isSelectedOnMap ? 2 : 1,
+          ),
+          boxShadow: [
+            if (isSelectedOnMap)
+              const BoxShadow(color: Color(0x33EF4444), blurRadius: 12, offset: Offset(0, 4))
+            else
+              const BoxShadow(color: Color(0x0C000000), blurRadius: 10, offset: Offset(0, 3)),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Top Image Box with Gallery Tag & Rating
-          Stack(
-            children: [
-              SizedBox(
-                height: 200,
-                width: double.infinity,
-                child: CachedNetworkImage(
-                  imageUrl: hotel.thumbnailImage,
-                  fit: BoxFit.cover,
-                  placeholder: (_, __) => Container(color: const Color(0xFFE2E8F0)),
-                  errorWidget: (_, __, ___) => Container(
-                    color: const Color(0xFFE2E8F0),
-                    child: const Icon(Icons.hotel, size: 48, color: Color(0xFF94A3B8)),
+          GestureDetector(
+            onTap: () => _showPhotoGallery(context, hotel),
+            child: Stack(
+              children: [
+                SizedBox(
+                  height: 200,
+                  width: double.infinity,
+                  child: CachedNetworkImage(
+                    imageUrl: hotel.thumbnailImage,
+                    fit: BoxFit.cover,
+                    placeholder: (_, __) => Container(color: const Color(0xFFE2E8F0)),
+                    errorWidget: (_, __, ___) => Container(
+                      color: const Color(0xFFE2E8F0),
+                      child: const Icon(Icons.hotel, size: 48, color: Color(0xFF94A3B8)),
+                    ),
                   ),
                 ),
-              ),
-              // Gallery Tag Badge
-              Positioned(
-                bottom: 10,
-                left: 10,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xCC0F172A),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Row(
-                    children: const [
-                      Icon(Icons.photo_library, size: 12, color: Colors.white),
-                      SizedBox(width: 4),
-                      Text('12 Photos', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
-                    ],
+                // Gallery Tag Badge
+                Positioned(
+                  bottom: 10,
+                  left: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xCC0F172A),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.photo_library, size: 12, color: Colors.white),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${hotel.images.isNotEmpty ? hotel.images.length : 1} Photos',
+                          style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
               // Rating Badge
               Positioned(
                 top: 10,
@@ -506,6 +553,7 @@ class _HotelResultsScreenState extends ConsumerState<HotelResultsScreen> {
                 ),
               ),
             ],
+          ),
           ),
 
           // Details Area
@@ -623,6 +671,7 @@ class _HotelResultsScreenState extends ConsumerState<HotelResultsScreen> {
                     elevation: 0,
                   ),
                   onPressed: () {
+                    final hotelState = ref.read(hotelProvider);
                     context.push('/hotels/detail', extra: {
                       'hotel': hotel,
                       'checkin': _currCheckin,
@@ -630,6 +679,9 @@ class _HotelResultsScreenState extends ConsumerState<HotelResultsScreen> {
                       'rooms': _currRooms,
                       'adults': _currAdults,
                       'children': _currChildren,
+                      'searchId': hotelState.searchId,
+                      'searchTracingKey': hotelState.searchTracingKey,
+                      'city': _currCity,
                     });
                   },
                   child: Row(
@@ -646,8 +698,9 @@ class _HotelResultsScreenState extends ConsumerState<HotelResultsScreen> {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 
   // ===========================================================================
   // 6. MODIFY HOTEL SEARCH MODAL
@@ -1373,6 +1426,200 @@ class _HotelResultsScreenState extends ConsumerState<HotelResultsScreen> {
           }),
         );
       },
+    );
+  }
+}
+
+void _showPhotoGallery(BuildContext context, Hotel hotel) {
+  final photos = hotel.images.isNotEmpty
+      ? hotel.images
+      : (hotel.thumbnailImage.isNotEmpty ? [hotel.thumbnailImage] : <String>[]);
+  if (photos.isEmpty) return;
+
+  showDialog(
+    context: context,
+    barrierColor: Colors.black.withOpacity(0.92),
+    builder: (ctx) => _HotelPhotoGalleryDialog(
+      hotelName: hotel.name,
+      photos: photos,
+    ),
+  );
+}
+
+class _HotelPhotoGalleryDialog extends StatefulWidget {
+  final String hotelName;
+  final List<String> photos;
+
+  const _HotelPhotoGalleryDialog({
+    required this.hotelName,
+    required this.photos,
+  });
+
+  @override
+  State<_HotelPhotoGalleryDialog> createState() => _HotelPhotoGalleryDialogState();
+}
+
+class _HotelPhotoGalleryDialogState extends State<_HotelPhotoGalleryDialog> {
+  late final PageController _pageController;
+  int _currentIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final total = widget.photos.length;
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: EdgeInsets.zero,
+      child: SafeArea(
+        child: Column(
+          children: [
+            // Top bar: Hotel Name - Photo Gallery | 1 / N | Close
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${widget.hotelName} - Photo Gallery',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Colors.white12,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Text(
+                      '${_currentIndex + 1} / $total',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close, color: Colors.white),
+                    style: IconButton.styleFrom(backgroundColor: Colors.white12),
+                  ),
+                ],
+              ),
+            ),
+
+            // Main swipeable image with < and > arrows
+            Expanded(
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  PageView.builder(
+                    controller: _pageController,
+                    itemCount: total,
+                    onPageChanged: (i) => setState(() => _currentIndex = i),
+                    itemBuilder: (_, i) => InteractiveViewer(
+                      child: Center(
+                        child: CachedNetworkImage(
+                          imageUrl: widget.photos[i],
+                          fit: BoxFit.contain,
+                          placeholder: (_, __) => const Center(
+                            child: CircularProgressIndicator(color: Colors.white),
+                          ),
+                          errorWidget: (_, __, ___) => const Icon(
+                            Icons.broken_image,
+                            color: Colors.white54,
+                            size: 48,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (_currentIndex > 0)
+                    Positioned(
+                      left: 12,
+                      child: IconButton(
+                        onPressed: () => _pageController.previousPage(
+                          duration: const Duration(milliseconds: 250),
+                          curve: Curves.easeOut,
+                        ),
+                        icon: const Icon(Icons.chevron_left, color: Colors.white, size: 28),
+                        style: IconButton.styleFrom(backgroundColor: Colors.black54),
+                      ),
+                    ),
+                  if (_currentIndex < total - 1)
+                    Positioned(
+                      right: 12,
+                      child: IconButton(
+                        onPressed: () => _pageController.nextPage(
+                          duration: const Duration(milliseconds: 250),
+                          curve: Curves.easeOut,
+                        ),
+                        icon: const Icon(Icons.chevron_right, color: Colors.white, size: 28),
+                        style: IconButton.styleFrom(backgroundColor: Colors.black54),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+
+            // Bottom thumbnail strip
+            if (total > 1)
+              SizedBox(
+                height: 76,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  itemCount: total,
+                  itemBuilder: (_, i) {
+                    final selected = i == _currentIndex;
+                    return GestureDetector(
+                      onTap: () => _pageController.animateToPage(
+                        i,
+                        duration: const Duration(milliseconds: 250),
+                        curve: Curves.easeOut,
+                      ),
+                      child: Container(
+                        width: 64,
+                        margin: const EdgeInsets.only(right: 8),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: selected ? const Color(0xFFEF4444) : Colors.transparent,
+                            width: 2,
+                          ),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: CachedNetworkImage(
+                          imageUrl: widget.photos[i],
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -16,6 +16,7 @@ class HotelMapScreen extends StatefulWidget {
   final int adults;
   final int children;
   final bool inlineMode;
+  final int selectedIndex;
   final ValueChanged<int>? onHotelSelected;
   final VoidCallback? onCloseInline;
 
@@ -29,6 +30,7 @@ class HotelMapScreen extends StatefulWidget {
     required this.adults,
     required this.children,
     this.inlineMode = false,
+    this.selectedIndex = 0,
     this.onHotelSelected,
     this.onCloseInline,
   });
@@ -46,6 +48,7 @@ class _HotelMapScreenState extends State<HotelMapScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedIndex = widget.selectedIndex;
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..addJavaScriptChannel(
@@ -66,6 +69,15 @@ class _HotelMapScreenState extends State<HotelMapScreen> {
         ),
       )
       ..loadHtmlString(_buildMapHtml(), baseUrl: 'https://voyogos.com');
+  }
+
+  @override
+  void didUpdateWidget(covariant HotelMapScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedIndex != widget.selectedIndex) {
+      setState(() => _selectedIndex = widget.selectedIndex);
+      _controller.runJavaScript('if (typeof window.selectMarkerByIndex === "function") { window.selectMarkerByIndex(${widget.selectedIndex}); }');
+    }
   }
 
   (double, double) _getCityCenter() {
@@ -137,9 +149,11 @@ class _HotelMapScreenState extends State<HotelMapScreen> {
     var activePinSvg = '<svg width="32" height="42" viewBox="0 0 28 36" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M14 0C6.268 0 0 6.268 0 14c0 9.625 14 22 14 22s14-12.375 14-22C28 6.268 21.732 0 14 0z" fill="#B91C1C"/><circle cx="14" cy="13.5" r="5.5" fill="#FFFFFF"/></svg>';
 
     var bounds = [];
+    var markersMap = {};
+    var initialIdx = ${widget.selectedIndex};
     markersData.forEach(function(item) {
       bounds.push([item.lat, item.lng]);
-      var isFirst = item.index === 0;
+      var isFirst = item.index === initialIdx;
       var icon = L.divIcon({
         className: 'custom-div-icon',
         html: '<div id="pin-' + item.index + '" class="pin-wrap ' + (isFirst ? 'active' : '') + '">' + (isFirst ? activePinSvg : redPinSvg) + '</div>',
@@ -147,6 +161,7 @@ class _HotelMapScreenState extends State<HotelMapScreen> {
         iconAnchor: [14, 36]
       });
       var m = L.marker([item.lat, item.lng], { icon: icon }).addTo(map);
+      markersMap[item.index] = m;
       var starsHtml = '';
       var starCount = Math.max(1, Math.min(5, item.stars || 4));
       for (var s = 0; s < starCount; s++) { starsHtml += '&#9733;'; }
@@ -173,7 +188,7 @@ class _HotelMapScreenState extends State<HotelMapScreen> {
         autoPanPaddingTopLeft: L.point(16, 150),
         autoPanPaddingBottomRight: L.point(16, 20)
       });
-      if (isFirst) { window._firstMarker = m; }
+      if (isFirst) { window._initialMarker = m; }
       m.on('click', function() {
         document.querySelectorAll('.pin-wrap').forEach(function(el) {
           el.classList.remove('active');
@@ -188,11 +203,29 @@ class _HotelMapScreenState extends State<HotelMapScreen> {
       });
     });
 
+    window.selectMarkerByIndex = function(index) {
+      var item = markersData.find(function(m) { return m.index === index; });
+      var m = markersMap[index];
+      if (item && m) {
+        document.querySelectorAll('.pin-wrap').forEach(function(el) {
+          el.classList.remove('active');
+          el.innerHTML = redPinSvg;
+        });
+        var el = document.getElementById('pin-' + index);
+        if (el) {
+          el.classList.add('active');
+          el.innerHTML = activePinSvg;
+        }
+        map.panTo([item.lat, item.lng]);
+        m.openPopup();
+      }
+    };
+
     if (bounds.length > 0) {
       map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
     }
-    if (window._firstMarker) {
-      setTimeout(function() { window._firstMarker.openPopup(); }, 150);
+    if (window._initialMarker) {
+      setTimeout(function() { window._initialMarker.openPopup(); }, 150);
     }
   </script>
 </body>

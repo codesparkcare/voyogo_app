@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/api_client.dart';
@@ -53,12 +54,13 @@ class HotelNotifier extends StateNotifier<HotelSearchState> {
     Map<String, dynamic>? geoCode,
   }) async {
     state = state.copyWith(isLoading: true, error: null);
+    final cleanCity = city.split(',').first.trim();
 
     try {
       final res = await _client.dio.post(
         ApiEndpoints.hotelSearch,
         data: {
-          'city': city,
+          'city': cleanCity,
           'checkin': checkin,
           'checkout': checkout,
           'rooms': rooms,
@@ -70,140 +72,66 @@ class HotelNotifier extends StateNotifier<HotelSearchState> {
       );
 
       if (res.statusCode == 200 && res.data['success'] == true) {
-        final data = res.data['data'];
+        final data = res.data['data'] ?? {};
         final rawHotels = (data['hotels'] as List?) ?? [];
-        var hotels = rawHotels.map((h) => Hotel.fromJson(Map<String, dynamic>.from(h))).toList();
-
-        if (hotels.isEmpty) {
-          hotels = _getFallbackHotels(city);
-        }
+        final hotels = rawHotels.map((h) => Hotel.fromJson(Map<String, dynamic>.from(h))).toList();
 
         state = state.copyWith(
           isLoading: false,
-          searchId: data['search_id'],
-          searchTracingKey: data['search_tracing_key'],
+          searchId: data['search_id']?.toString(),
+          searchTracingKey: data['search_tracing_key']?.toString(),
           hotels: hotels,
+          error: null,
         );
       } else {
+        final msg = res.data?['message'] ?? 'Failed to load hotels (${res.statusCode})';
         state = state.copyWith(
           isLoading: false,
-          hotels: _getFallbackHotels(city),
+          hotels: [],
+          error: msg.toString(),
         );
       }
-    } catch (e) {
+    } catch (e, st) {
+      if (kDebugMode) {
+        print('[HotelNotifier Error] $e\n$st');
+      }
       state = state.copyWith(
         isLoading: false,
-        hotels: _getFallbackHotels(city),
+        hotels: [],
+        error: 'Unable to fetch hotels from live server. Please check your internet connection.',
       );
     }
   }
 
-  List<Hotel> _getFallbackHotels(String city) {
-    return [
-      Hotel(
-        hotelId: 'HTL_GOA_101',
-        name: 'Taj Exotica Resort & Spa',
-        starRating: 5,
-        guestRating: 4.8,
-        reviewCount: 1420,
-        address: 'Benaulim Beach, South Goa, India',
-        thumbnailImage: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80',
-        images: [
-          'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80',
-          'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=600&q=80',
-          'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=600&q=80',
-        ],
-        pricePerNight: 9850.0,
-        totalPrice: 19700.0,
-        nights: 2,
-        currency: 'INR',
-        hasFreeCancel: true,
-        hasFreeBreakfast: true,
-        amenities: ['Free WiFi', 'Swimming Pool', 'Spa & Wellness', 'Beach Access', 'Restaurant', 'Air Conditioning'],
-        provider: 'BenzyHotelApi',
-      ),
-      Hotel(
-        hotelId: 'HTL_GOA_102',
-        name: 'Grand Hyatt Goa',
-        starRating: 5,
-        guestRating: 4.6,
-        reviewCount: 980,
-        address: 'Bambolim Bay, North Goa, India',
-        thumbnailImage: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=600&q=80',
-        images: [
-          'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=600&q=80',
-          'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80',
-        ],
-        pricePerNight: 7450.0,
-        totalPrice: 14900.0,
-        nights: 2,
-        currency: 'INR',
-        hasFreeCancel: true,
-        hasFreeBreakfast: true,
-        amenities: ['Free WiFi', 'Outdoor Pool', 'Free Breakfast', 'Fitness Center', 'Room Service'],
-        provider: 'BenzyHotelApi',
-      ),
-      Hotel(
-        hotelId: 'HTL_GOA_103',
-        name: 'W Goa Vagator',
-        starRating: 5,
-        guestRating: 4.7,
-        reviewCount: 820,
-        address: 'Vagator Beach, North Goa, India',
-        thumbnailImage: 'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=600&q=80',
-        images: [
-          'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=600&q=80',
-        ],
-        pricePerNight: 12500.0,
-        totalPrice: 25000.0,
-        nights: 2,
-        currency: 'INR',
-        hasFreeCancel: false,
-        hasFreeBreakfast: true,
-        amenities: ['Free WiFi', 'Infinity Pool', 'Nightclub', 'Spa', 'Beachfront', 'AC'],
-        provider: 'BenzyHotelApi',
-      ),
-      Hotel(
-        hotelId: 'HTL_GOA_104',
-        name: 'Le Méridien Goa Calangute',
-        starRating: 4,
-        guestRating: 4.4,
-        reviewCount: 650,
-        address: 'Gauravaddo, Calangute, Goa, India',
-        thumbnailImage: 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=600&q=80',
-        images: [
-          'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=600&q=80',
-        ],
-        pricePerNight: 5200.0,
-        totalPrice: 10400.0,
-        nights: 2,
-        currency: 'INR',
-        hasFreeCancel: true,
-        hasFreeBreakfast: false,
-        amenities: ['Free WiFi', 'Swimming Pool', 'Kids Club', 'Restaurant', 'Free Parking'],
-        provider: 'BenzyHotelApi',
-      ),
-      Hotel(
-        hotelId: 'HTL_GOA_105',
-        name: 'Bloomrooms @ Calangute',
-        starRating: 3,
-        guestRating: 4.2,
-        reviewCount: 430,
-        address: 'Calangute Market Road, Goa, India',
-        thumbnailImage: 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=600&q=80',
-        images: [
-          'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=600&q=80',
-        ],
-        pricePerNight: 2850.0,
-        totalPrice: 5700.0,
-        nights: 2,
-        currency: 'INR',
-        hasFreeCancel: true,
-        hasFreeBreakfast: true,
-        amenities: ['Free WiFi', 'Breakfast Included', '24/7 Front Desk', 'AC'],
-        provider: 'BenzyHotelApi',
-      ),
-    ];
+  Future<Map<String, dynamic>?> fetchHotelDetails({
+    required String hotelId,
+    String? searchId,
+    String? searchTracingKey,
+    required String city,
+    required String checkin,
+    required String checkout,
+  }) async {
+    try {
+      final res = await _client.dio.get(
+        '${ApiEndpoints.baseUrl}/api/hotel/detail/$hotelId',
+        queryParameters: {
+          if (searchId != null && searchId.isNotEmpty) 'search_id': searchId,
+          if (searchTracingKey != null && searchTracingKey.isNotEmpty) 'search_tracing_key': searchTracingKey,
+          'city': city,
+          'checkin': checkin,
+          'checkout': checkout,
+        },
+      );
+      if (res.statusCode == 200 && res.data['success'] == true) {
+        final data = res.data['data'] ?? {};
+        return Map<String, dynamic>.from(data['hotel_details'] ?? {});
+      }
+    } catch (e, st) {
+      if (kDebugMode) {
+        print('[fetchHotelDetails Error] $e\n$st');
+      }
+    }
+    return null;
   }
 
   Future<HotelBooking?> bookHotel({

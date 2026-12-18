@@ -16,8 +16,8 @@ class HotelSearchScreen extends ConsumerStatefulWidget {
 
 class _HotelSearchScreenState extends ConsumerState<HotelSearchScreen> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  String _city = 'Goa, India';
-  String? _locationId = '7381';
+  String _city = '';
+  String? _locationId;
   DateTime _checkin = DateTime.now().add(const Duration(days: 3));
   DateTime _checkout = DateTime.now().add(const Duration(days: 7));
   int _rooms = 1;
@@ -32,8 +32,8 @@ class _HotelSearchScreenState extends ConsumerState<HotelSearchScreen> {
       builder: (_) => DestinationPickerSheet(
         onSelected: (item) {
           setState(() {
-            _city = item['label'] ?? item['city'] ?? 'Goa, India';
-            _locationId = item['id']?.toString() ?? '7381';
+            _city = (item['fullName'] ?? item['label'] ?? item['name'] ?? item['city'] ?? '').toString();
+            _locationId = (item['id'] ?? item['locationId'])?.toString();
           });
         },
       ),
