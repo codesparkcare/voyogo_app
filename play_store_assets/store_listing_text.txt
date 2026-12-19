@@ -1,0 +1,26 @@
+=== GOOGLE PLAY STORE - DEFAULT STORE LISTING ===
+
+App name (max 30 chars):
+Voyogo
+
+Short description (max 80 chars):
+Book hotels, explore destinations, and plan your perfect trip with Voyogo.
+
+Full description (max 4000 chars):
+Voyogo makes travel planning and hotel booking simple, fast, and stress-free.
+
+Whether you are planning a weekend getaway, a business trip, or a family vacation, Voyogo helps you discover the right stay at the best price.
+
+Key Features:
+• Smart Hotel Search: Search by destination, dates, and guest count with instant results.
+• Interactive Map View: Explore hotels directly on the map to find stays near the places you want to visit.
+• Detailed Hotel Pages: View photos, amenities, room options, and guest details before you book.
+• Easy Booking & Review: Review your stay details and complete your booking in just a few taps.
+• Clean, Fast Experience: Designed for smooth browsing on the go.
+
+Download Voyogo today and start your next journey with confidence.
+
+=== GRAPHICS CHECKLIST ===
+- App icon: app_icon_512x512.png (included in this folder)
+- Feature graphic: 1024 x 500 px PNG/JPG (add feature_graphic_1024x500.png here)
+- Phone screenshots: At least 2 screenshots (place them in screenshots/ folder)
