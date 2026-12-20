@@ -47,6 +47,14 @@ class VoyogoNavDrawer extends StatefulWidget {
 
   @override
   State<VoyogoNavDrawer> createState() => _VoyogoNavDrawerState();
+
+  static void openVoyogoLogin(BuildContext context) {
+    if (UserSessionService.instance.currentUser.value != null) {
+      context.push('/profile');
+    } else {
+      context.push('/login');
+    }
+  }
 }
 
 class _VoyogoNavDrawerState extends State<VoyogoNavDrawer> {
@@ -130,15 +138,7 @@ class _VoyogoNavDrawerState extends State<VoyogoNavDrawer> {
       widget.onLoginTap!();
       return;
     }
-    openVoyogoLogin(context);
-  }
-
-  static void openVoyogoLogin(BuildContext context) {
-    if (UserSessionService.instance.currentUser.value != null) {
-      context.push('/profile');
-    } else {
-      context.push('/login');
-    }
+    VoyogoNavDrawer.openVoyogoLogin(context);
   }
 
   @override
