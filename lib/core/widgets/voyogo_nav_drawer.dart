@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -30,7 +31,7 @@ const List<VoyogoNavItem> voyogoNavItems = [
   VoyogoNavItem(key: 'business', label: 'Voyogo Business', icon: Icons.business_center, path: '/franchise/login'),
 ];
 
-class VoyogoNavDrawer extends StatelessWidget {
+class VoyogoNavDrawer extends StatefulWidget {
   final String activeKey;
   final VoidCallback? onSelectFlights;
   final VoidCallback? onSelectHotels;
@@ -43,6 +44,39 @@ class VoyogoNavDrawer extends StatelessWidget {
     this.onSelectHotels,
     this.onLoginTap,
   });
+
+  @override
+  State<VoyogoNavDrawer> createState() => _VoyogoNavDrawerState();
+}
+
+class _VoyogoNavDrawerState extends State<VoyogoNavDrawer> {
+  bool _showVoyogoBusiness = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchAppSettings();
+  }
+
+  Future<void> _fetchAppSettings() async {
+    try {
+      final response = await Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 5),
+          receiveTimeout: const Duration(seconds: 5),
+        ),
+      ).get(ApiEndpoints.appSettings);
+      final data = response.data;
+      if (data is Map && data['success'] == true && data['data'] is Map) {
+        final enabled = data['data']['show_voyogo_business_flutter'];
+        if (enabled is bool && mounted) {
+          setState(() => _showVoyogoBusiness = enabled);
+        }
+      }
+    } catch (_) {
+      // Keep default visibility if settings endpoint is unreachable.
+    }
+  }
 
   static const Color _drawerBg = Color(0xFF09204B);
   static const Color _headerBg = Color(0xFF061633);
@@ -60,8 +94,8 @@ class VoyogoNavDrawer extends StatelessWidget {
     Navigator.of(context).pop();
 
     if (item.key == 'flights') {
-      if (onSelectFlights != null) {
-        onSelectFlights!();
+      if (widget.onSelectFlights != null) {
+        widget.onSelectFlights!();
       } else {
         context.go('/');
       }
@@ -69,8 +103,8 @@ class VoyogoNavDrawer extends StatelessWidget {
     }
 
     if (item.key == 'hotels') {
-      if (onSelectHotels != null) {
-        onSelectHotels!();
+      if (widget.onSelectHotels != null) {
+        widget.onSelectHotels!();
       } else {
         context.push('/hotels/search');
       }
@@ -78,7 +112,7 @@ class VoyogoNavDrawer extends StatelessWidget {
     }
 
     final targetUrl = '${ApiEndpoints.liveBaseUrl}${item.path}';
-    if (activeKey == item.key) return;
+    if (widget.activeKey == item.key) return;
     context.push(
       '/web',
       extra: {
@@ -92,8 +126,8 @@ class VoyogoNavDrawer extends StatelessWidget {
 
   void _handleLoginTap(BuildContext context) {
     Navigator.of(context).pop();
-    if (onLoginTap != null) {
-      onLoginTap!();
+    if (widget.onLoginTap != null) {
+      widget.onLoginTap!();
       return;
     }
     openVoyogoLogin(context);
@@ -241,8 +275,10 @@ class VoyogoNavDrawer extends StatelessWidget {
                   ),
                 ),
 
-                ...voyogoNavItems.map((item) {
-                  final isActive = item.key == activeKey;
+                ...voyogoNavItems
+                    .where((item) => item.key != 'business' || _showVoyogoBusiness)
+                    .map((item) {
+                  final isActive = item.key == widget.activeKey;
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 3),
                     child: Material(

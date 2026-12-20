@@ -30,4 +30,7 @@ class ApiEndpoints {
 
   // User Bookings
   static String get myBookings => '$baseUrl/api/user/bookings';
+
+  // App Settings
+  static String get appSettings => '$baseUrl/api/app-settings';
 }
