@@ -7,6 +7,6 @@ class AssetsRes {
   AssetsRes._();
 
   static const String PROJECT_NAME = 'voyogo_app';
-  static const String PROJECT_VERSION = '1.0.0+1';
+  static const String PROJECT_VERSION = '3.0.0+3';
   static const String APP_ICON = 'assets/app-icon.jpg';
 }
