@@ -68,12 +68,22 @@ class _VoyogoNavDrawerState extends State<VoyogoNavDrawer> {
 
   Future<void> _fetchAppSettings() async {
     try {
+      final cacheBuster = DateTime.now().millisecondsSinceEpoch;
       final response = await Dio(
         BaseOptions(
           connectTimeout: const Duration(seconds: 5),
           receiveTimeout: const Duration(seconds: 5),
         ),
-      ).get(ApiEndpoints.appSettings);
+      ).get(
+        '${ApiEndpoints.appSettings}?t=$cacheBuster',
+        options: Options(
+          headers: const {
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache',
+            'Expires': '0',
+          },
+        ),
+      );
       final data = response.data;
       if (data is Map && data['success'] == true && data['data'] is Map) {
         final enabled = data['data']['show_voyogo_business_flutter'];
